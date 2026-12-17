@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@1,800&display=swap');
 /* =====================================================================
    VivaGo design system
    ===================================================================== */
@@ -588,3 +589,5 @@ input[type="file"] { padding: 9px; background: #fff; }
 @media (max-width: 700px) {
   .install-banner { bottom: calc(76px + env(safe-area-inset-bottom)); }
 }
+/* ---------- Hero heading: white, in a style close to the logo ---------- */
+.hero-copy h1 { color: #fff; font-family: 'Montserrat', system-ui, sans-serif; font-style: italic; font-weight: 800; }
