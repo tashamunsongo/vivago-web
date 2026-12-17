@@ -235,7 +235,7 @@ details.menu > summary::after { content: ' \25BE'; }
 .role-card h3 { margin: 0; }
 .role-card p { margin: 0; color: var(--muted); flex: 1; }
 .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 16px; text-align: center; }
-.step-num { width: 36px; height: 36px; line-height: 36px; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 700; margin: 0 auto 8px; }
+.step-num { width: 36px; height: 36px; line-height: 36px; border-radius: 50%; background: linear-gradient(135deg, var(--brand), #f57c00); color: #fff; font-weight: 700; margin: 0 auto 8px; }
 .site-footer { text-align: center; padding: 28px 16px; color: var(--muted); font-size: 0.9rem; border-top: 1px solid var(--line); }
 
 /* extra input types */
@@ -248,7 +248,7 @@ input[type="file"] { padding: 9px; background: #fff; }
   overflow: hidden;
   color: #fff;
   padding: 36px 16px 44px;
-  background: linear-gradient(125deg, #fe332d 0%, #ff6a3d 28%, #ff2d87 60%, #7b2ff7 100%);
+  background: linear-gradient(125deg, #c9150f 0%, #fe332d 32%, #f4511e 66%, #f57c00 100%);
   background-size: 260% 260%;
   animation: heroShift 14s ease-in-out infinite;
 }
@@ -271,15 +271,15 @@ input[type="file"] { padding: 9px; background: #fff; }
 .hero-confetti span:nth-child(3n+2) { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .hero-confetti span:nth-child(1)  { left: 4%;  background: #ffe14d; animation-delay: 0s; }
 .hero-confetti span:nth-child(2)  { left: 12%; background: #ffffff; animation-delay: 2.2s; width: 10px; height: 10px; }
-.hero-confetti span:nth-child(3)  { left: 21%; background: #4dffd2; animation-delay: 5s; }
-.hero-confetti span:nth-child(4)  { left: 30%; background: #ffb3d9; animation-delay: 7.5s; width: 18px; height: 18px; }
+.hero-confetti span:nth-child(3)  { left: 21%; background: #ff9d00; animation-delay: 5s; }
+.hero-confetti span:nth-child(4)  { left: 30%; background: #ffc21a; animation-delay: 7.5s; width: 18px; height: 18px; }
 .hero-confetti span:nth-child(5)  { left: 39%; background: #ffe14d; animation-delay: 1.2s; width: 9px; height: 9px; }
 .hero-confetti span:nth-child(6)  { left: 48%; background: #ffffff; animation-delay: 9s; }
-.hero-confetti span:nth-child(7)  { left: 57%; background: #7dd3ff; animation-delay: 3.4s; width: 16px; height: 16px; }
+.hero-confetti span:nth-child(7)  { left: 57%; background: #ffb000; animation-delay: 3.4s; width: 16px; height: 16px; }
 .hero-confetti span:nth-child(8)  { left: 66%; background: #ffe14d; animation-delay: 6.2s; }
-.hero-confetti span:nth-child(9)  { left: 74%; background: #4dffd2; animation-delay: 10.5s; width: 11px; height: 11px; }
+.hero-confetti span:nth-child(9)  { left: 74%; background: #ff9d00; animation-delay: 10.5s; width: 11px; height: 11px; }
 .hero-confetti span:nth-child(10) { left: 82%; background: #ffffff; animation-delay: 4.1s; width: 20px; height: 20px; }
-.hero-confetti span:nth-child(11) { left: 90%; background: #ffb3d9; animation-delay: 8.2s; }
+.hero-confetti span:nth-child(11) { left: 90%; background: #ffc21a; animation-delay: 8.2s; }
 .hero-confetti span:nth-child(12) { left: 96%; background: #ffe14d; animation-delay: 11.4s; width: 10px; height: 10px; }
 @keyframes drift {
   0%   { transform: translateY(0) rotate(0deg); opacity: 0; }
@@ -473,7 +473,7 @@ input[type="file"] { padding: 9px; background: #fff; }
   width: 40%;
   height: 100%;
   border-radius: 6px;
-  background: linear-gradient(90deg, #fe332d, #ff6a3d, #ff2d87);
+  background: linear-gradient(90deg, #fe332d, #ff8a00, #ffd21f);
   animation: barSlide 1.3s ease-in-out infinite;
 }
 @keyframes barSlide { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
