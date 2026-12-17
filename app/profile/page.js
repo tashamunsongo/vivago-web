@@ -86,7 +86,7 @@ export default function Profile() {
 
   return (
     <main style={{ maxWidth: 420, margin: '0 auto', padding: 16 }}>
-      <p><Link href="/">← Home</Link></p>
+      <p><Link href="/">← Home</Link> | <Link href="/privacy">Privacy notice</Link></p>
       <h1>Profile</h1>
       {loading && <p>Loading...</p>}
       {!loading && !user && <p><Link href="/login">Log in</Link> to edit your profile.</p>}

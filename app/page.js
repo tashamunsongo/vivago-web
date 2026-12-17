@@ -24,11 +24,13 @@ const SCENES = [
 export default function Landing() {
   const [user, setUser] = useState(null);
   const [role, setRole] = useState(null);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
       const u = data.session?.user ?? null;
       setUser(u);
+      setReady(true);
       if (u) {
         const { data: p } = await supabase.from('profiles').select('role').eq('id', u.id).maybeSingle();
         setRole(p?.role ?? 'customer');
@@ -64,7 +66,7 @@ export default function Landing() {
             <h1>Delivery for Kafue &amp; beyond</h1>
             <p>Food, groceries, clothes, shoes and more, brought to your door by local riders.</p>
             <div className="hero-actions">
-              <Link href="/login?as=customer&mode=signup" className="btn">Sign up free</Link>
+              {ready && !user && <Link href="/login?as=customer&mode=signup" className="btn">Sign up free</Link>}
               <Link href="/restaurants" className="btn btn-outline">Browse stores</Link>
             </div>
           </div>
@@ -103,6 +105,8 @@ export default function Landing() {
         </div>
       </section>
 
+      {ready && !user && (
+        <>
       <section className="container">
         <h2>Join VivaGo</h2>
         <div className="role-card single-card">
@@ -133,12 +137,14 @@ export default function Landing() {
           </div>
         </div>
       </section>
+        </>
+      )}
 
       <footer className="site-footer">
         <div>VivaGo - a sub-brand of Vivaland Enterprise Limited</div>
         <div>Kafue, Zambia | vivagozm@gmail.com | +260 773785068</div>
         <div style={{ marginTop: 8 }}>
-          <Link href="/client-area" className="footer-link">Client area</Link>
+          <Link href="/client-area" className="footer-link">Client area</Link> | <Link href="/privacy" className="footer-link">Privacy</Link>
         </div>
       </footer>
     </>
