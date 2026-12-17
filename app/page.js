@@ -103,11 +103,10 @@ export default function Landing() {
               {label}
             </Link>
           ))}
-          <div className="cat-tile soon">
+          <Link href="/send" className="cat-tile">
             <span className="emoji">📦</span>
             Send a package
-            <small>Coming soon</small>
-          </div>
+          </Link>
         </div>
       </section>
 

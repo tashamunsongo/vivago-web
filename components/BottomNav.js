@@ -4,6 +4,10 @@ import { usePathname } from 'next/navigation';
 
 const links = [
   { href: '/', label: 'Home' },
+  { href: '/send', label: 'Send' },
+  { href: '/track', label: 'Track' },
+  { href: '/notifications', label: 'Updates' },
+  { href: '/help', label: 'Help' },
   { href: '/profile', label: 'Profile' },
 ];
 
