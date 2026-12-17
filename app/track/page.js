@@ -1,11 +1,19 @@
 import Link from 'next/link';
 
+const MAP = 'https://www.openstreetmap.org/export/embed.html?bbox=21.9%2C-18.1%2C33.8%2C-8.2&layer=mapnik';
+
 export default function Track() {
   return (
-    <main style={{ padding: 24, textAlign: 'center' }}>
+    <main style={{ maxWidth: 700, margin: '0 auto', padding: 16 }}>
       <h1>Track delivery</h1>
-      <p><span className="pill">Coming soon</span></p>
-      <Link href="/">Back to home</Link>
+      <p><span className="pill">Live rider tracking coming soon</span></p>
+      <iframe
+        title="Map of Zambia"
+        src={MAP}
+        loading="lazy"
+        style={{ width: '100%', height: '60vh', border: '3px solid var(--brand)', borderRadius: 14 }}
+      />
+      <p><Link href="/">Back to home</Link></p>
     </main>
   );
 }
