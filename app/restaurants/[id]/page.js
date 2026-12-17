@@ -6,6 +6,32 @@ import Loader from '../../../components/Loader';
 
 const keyOf = (id, size, colour) => `${id}|${size || ''}|${colour || ''}`;
 
+// A dot in the logo colours hops from the tapped button into the basket.
+function flyToBasket(button) {
+  const basket = document.querySelector('.fly-basket');
+  if (!basket || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const from = button.getBoundingClientRect();
+  const to = basket.getBoundingClientRect();
+  const dot = document.createElement('span');
+  dot.className = 'fly-dot';
+  dot.style.left = `${from.left + from.width / 2 - 17}px`;
+  dot.style.top = `${from.top}px`;
+  document.body.appendChild(dot);
+  const x = to.left + to.width / 2 - (from.left + from.width / 2);
+  const y = to.top + to.height / 2 - from.top - 17;
+  dot.animate(
+    [
+      { transform: 'translate(0, 0) scale(1)' },
+      { transform: `translate(${x / 2}px, ${Math.min(y, 0) - 90}px) scale(1.2)`, offset: 0.45 },
+      { transform: `translate(${x}px, ${y}px) scale(0.3)` },
+    ],
+    { duration: 700, easing: 'ease-in-out' }
+  ).onfinish = () => {
+    dot.remove();
+    basket.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 300 });
+  };
+}
+
 export default function RestaurantPage() {
   const { id } = useParams();
   const router = useRouter();
@@ -46,7 +72,7 @@ export default function RestaurantPage() {
     setChoice((c) => ({ ...c, [itemId]: { ...c[itemId], [field]: value } }));
   }
 
-  function add(item) {
+  function add(item, button) {
     const c = choice[item.id] || {};
     const needSize = (item.sizes || []).length > 0;
     const needColour = (item.colours || []).length > 0;
@@ -56,6 +82,7 @@ export default function RestaurantPage() {
     const size = needSize ? c.size : '';
     const colour = needColour ? c.colour : '';
     const key = keyOf(item.id, size, colour);
+    flyToBasket(button);
     setCart((cur) => ({ ...cur, [key]: { item, size, colour, qty: (cur[key]?.qty || 0) + 1 } }));
   }
 
@@ -111,13 +138,13 @@ export default function RestaurantPage() {
           )}
 
           <div>
-            <button onClick={() => add(i)}>Add to basket</button>
+            <button onClick={(e) => add(i, e.currentTarget)}>Add to basket</button>
           </div>
         </div>
       ))}
 
       {lines.length > 0 && (
-        <section style={{ marginTop: 16, display: 'grid', gap: 8 }}>
+        <section id="basket" style={{ marginTop: 16, display: 'grid', gap: 8 }}>
           <h2>Your basket</h2>
           {lines.map(([key, l]) => (
             <div key={key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
@@ -138,6 +165,9 @@ export default function RestaurantPage() {
         </section>
       )}
       {message && <p style={{ color: 'crimson' }}>{message}</p>}
+      <a href="#basket" className="fly-basket" aria-label="View basket">
+        🛒 <span>{lines.reduce((n, [, l]) => n + l.qty, 0)}</span>
+      </a>
     </main>
   );
 }

@@ -591,3 +591,7 @@ input[type="file"] { padding: 9px; background: #fff; }
 }
 /* ---------- Hero heading: white, in a style close to the logo ---------- */
 .hero-copy h1 { color: #fff; font-family: 'Montserrat', system-ui, sans-serif; font-style: italic; font-weight: 800; }
+/* ---------- Basket button and add-to-basket animation ---------- */
+.fly-basket { position: fixed; right: 16px; bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 55; display: flex; align-items: center; gap: 8px; padding: 12px 18px; border-radius: 999px; background: linear-gradient(135deg, #fe332d, #f57c00); color: #fff; font-weight: 800; box-shadow: var(--shadow-md); }
+.fly-basket:hover { text-decoration: none; }
+.fly-dot { position: fixed; z-index: 70; width: 34px; height: 34px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, #ffd21f 0%, #ff8a00 55%, #fe332d 100%); box-shadow: 0 0 14px rgba(254, 51, 45, 0.6); }
