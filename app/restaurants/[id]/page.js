@@ -14,13 +14,13 @@ export default function RestaurantPage() {
   const [loading, setLoading] = useState(true);
   const [cart, setCart] = useState({}); // key -> { item, size, colour, qty }
   const [choice, setChoice] = useState({}); // item id -> { size, colour }
-  const [address, setAddress] = useState('');
-  const [phone, setPhone] = useState('');
   const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     async function load() {
+      // Keep the basket when someone comes back from checkout.
+      const saved = JSON.parse(sessionStorage.getItem('vivago-cart') || 'null');
+      if (saved?.storeId === id) setCart(saved.cart);
       const { data: r } = await supabase
         .from('restaurants')
         .select('id, name, description, is_open, logo_url')
@@ -71,37 +71,9 @@ export default function RestaurantPage() {
     });
   }
 
-  async function placeOrder() {
-    setMessage('');
-    const { data: s } = await supabase.auth.getSession();
-    if (!s.session) return router.push('/login');
-    if (!address.trim() || !phone.trim()) return setMessage('Please enter your address and phone number.');
-
-    setBusy(true);
-    // We send only item ids, quantities and the size/colour picked. The database looks up prices and calculates totals.
-    const { error } = await supabase.rpc('place_order', {
-      p_restaurant_id: id,
-      p_items: lines.map(([, l]) => ({
-        menu_item_id: l.item.id,
-        quantity: l.qty,
-        size: l.size || null,
-        colour: l.colour || null,
-      })),
-      p_payment_method: 'cash', // mobile money comes after you pick a payment provider
-      p_delivery_address: address,
-      p_delivery_lat: null,
-      p_delivery_lng: null,
-      p_customer_phone: phone,
-      p_notes: null,
-    });
-    if (error) {
-      setMessage(error.message);
-      setBusy(false);
-      return;
-    }
-    setCart({});
-    setBusy(false);
-    router.push('/orders');
+  function checkout() {
+    sessionStorage.setItem('vivago-cart', JSON.stringify({ storeId: id, storeName: restaurant.name, cart }));
+    router.push('/checkout');
   }
 
   if (loading) return <Loader text="Opening the store" />;
@@ -162,11 +134,7 @@ export default function RestaurantPage() {
             </div>
           ))}
           <p>Subtotal: <strong>{money(subtotal)}</strong> (delivery fee added at checkout)</p>
-          <input placeholder="Delivery address" value={address} onChange={(e) => setAddress(e.target.value)} />
-          <input placeholder="Phone number" value={phone} onChange={(e) => setPhone(e.target.value)} />
-          <button onClick={placeOrder} disabled={busy || !restaurant.is_open}>
-            {busy ? 'Placing order...' : 'Place order (cash on delivery)'}
-          </button>
+          <button onClick={checkout} disabled={!restaurant.is_open}>Go to checkout</button>
         </section>
       )}
       {message && <p style={{ color: 'crimson' }}>{message}</p>}
