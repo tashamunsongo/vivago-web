@@ -117,6 +117,19 @@ export default function Profile() {
           />
         </>
       )}
+      {user && (
+        <button
+          className="btn-ghost"
+          style={{ width: '100%', marginBottom: 90 }}
+          onClick={async () => {
+            await supabase.auth.signOut();
+            sessionStorage.removeItem('vivago-cart');
+            window.location.href = '/';
+          }}
+        >
+          Log out
+        </button>
+      )}
     </main>
   );
 }

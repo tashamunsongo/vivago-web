@@ -39,11 +39,6 @@ export default function Stores() {
       });
   }, []);
 
-  async function logout() {
-    await supabase.auth.signOut();
-    setUser(null);
-  }
-
   const visible = cat === 'all' ? stores : stores.filter((s) => s.category === cat);
   const labelOf = (key) => (CATEGORIES.find(([k]) => k === key) || [key, key])[1];
 
@@ -55,7 +50,6 @@ export default function Stores() {
           {user ? (
             <>
               <Link href="/orders">My orders</Link>
-              <button onClick={logout}>Log out</button>
             </>
           ) : (
             <Link href="/login?as=customer">Log in</Link>

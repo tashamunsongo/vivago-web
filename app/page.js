@@ -39,12 +39,6 @@ export default function Landing() {
   const myArea =
     role === 'admin' ? '/admin' : role === 'restaurant_owner' ? '/dashboard' : role === 'rider' ? '/rider' : '/restaurants';
 
-  async function logout() {
-    await supabase.auth.signOut();
-    setUser(null);
-    setRole(null);
-  }
-
   return (
     <>
       <header className="site-header">
@@ -54,7 +48,6 @@ export default function Landing() {
           {user ? (
             <>
               <Link href={myArea}>My area</Link>
-              <button onClick={logout}>Log out</button>
             </>
           ) : (
             <Link href="/login">Log in</Link>
