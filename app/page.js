@@ -144,7 +144,7 @@ export default function Landing() {
         <div>VivaGo - a sub-brand of Vivaland Enterprise Limited</div>
         <div>Kafue, Zambia | vivagozm@gmail.com | +260 773785068</div>
         <div style={{ marginTop: 8 }}>
-          <Link href="/client-area" className="footer-link">Client area</Link> | <Link href="/privacy" className="footer-link">Privacy</Link>
+          <Link href="/about" className="footer-link">About</Link> | <Link href="/client-area" className="footer-link">Client area</Link>
         </div>
       </footer>
     </>
