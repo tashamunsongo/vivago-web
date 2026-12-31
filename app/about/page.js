@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
-const ink = '#1a1a1a';
-const grey = '#555';
+const ink = 'var(--ink)';
+const grey = 'var(--muted)';
 const SECTIONS = [
   ['The problem', 'kafue', 'Kafue shops and an aerial view of the town', ['No delivery ecosystem in Kafue', 'Limited customer convenience for local residents', 'Vendors lack digital reach while growing demand remains unmet']],
   ['The solution', 'app', 'Ordering on a phone', ['Order food and drinks via the app and track delivery in real-time', 'Browse local vendors and pay instantly through secure mobile payments', 'Everything Kafue needs. One app.']],
@@ -17,8 +17,8 @@ export default function About() {
       <p><Link href="/" style={{ color: ink }}>← Home</Link></p>
       <div style={{ background: '#fe332d', borderRadius: 16, padding: 20, textAlign: 'center', marginBottom: 16 }}>
         <img src="/logo.png" alt="VivaGo" style={{ ...picture, width: 220 }} />
-        <h1 style={{ color: ink }}>VivaGo - Smart Delivery for Kafue &amp; Beyond</h1>
-        <p style={{ color: ink }}>A sub-brand of Vivaland Enterprise Limited</p>
+        <h1 style={{ color: '#1a1a1a' }}>VivaGo - Smart Delivery for Kafue &amp; Beyond</h1>
+        <p style={{ color: '#1a1a1a' }}>A sub-brand of Vivaland Enterprise Limited</p>
         <img src="/about/scooter.jpg" alt="Red delivery scooter" style={{ ...picture, width: 200 }} />
       </div>
       {SECTIONS.map(([title, image, alt, points]) => (

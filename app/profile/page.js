@@ -3,8 +3,9 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '../../lib/supabase';
 import { resizeImage } from '../../lib/images';
+import ThemeToggle from '../../components/ThemeToggle';
 
-const C = { bg: '#121218', card: '#1c1c25', line: '#2c2c38', text: '#fff', muted: '#a0a0ae', accent: '#ff8a3d', red: '#fe5a52' };
+const C = { bg: 'var(--pf-bg)', card: 'var(--pf-card)', line: 'var(--pf-line)', text: 'var(--pf-text)', muted: 'var(--pf-muted)', accent: '#ff8a3d', red: '#fe5a52' };
 const ICON = {
   bag: 'M6 7h12l1 13H5L6 7zm3 0a3 3 0 016 0',
   star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z',
@@ -24,7 +25,7 @@ const ICON = {
 };
 function Icon({ name, size = 22, color = C.text, fill }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill={fill ? color : 'none'} stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }}>
+    <svg width={size} height={size} viewBox="0 0 24 24" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none', stroke: color, fill: fill ? color : 'none' }}>
       <path d={ICON[name]} />
     </svg>
   );
@@ -43,7 +44,7 @@ function Row({ icon, title, text, href, soon, badge, last }) {
         {text && <div style={sub}>{text}</div>}
       </div>
       {soon && <span style={{ ...sub, fontSize: '0.78rem' }}>Coming soon</span>}
-      {badge && <span style={{ background: '#3a2a22', color: C.accent, borderRadius: 8, padding: '4px 10px', fontSize: '0.8rem', fontWeight: 700 }}>{badge}</span>}
+      {badge && <span style={{ background: 'var(--pf-chip)', color: C.accent, borderRadius: 8, padding: '4px 10px', fontSize: '0.8rem', fontWeight: 700 }}>{badge}</span>}
       {href && <Icon name="chevron" color={C.muted} size={20} />}
     </>
   );
@@ -119,7 +120,7 @@ export default function Profile() {
   }, []);
 
   const { loading, user, profile, store, orders, addresses, error } = s;
-  const wrap = { background: C.bg, color: C.text, maxWidth: 480, margin: '0 auto', padding: '16px 16px 100px', minHeight: '100vh' };
+  const wrap = { background: C.bg, color: C.text, maxWidth: 480, margin: '0 auto', padding: '16px 16px 100px', minHeight: '100vh', borderRadius: 0 };
   if (loading) return <main style={wrap}>Loading...</main>;
   if (!user) return <main style={wrap}><Link href="/login" style={{ color: C.accent }}>Log in</Link> to see your profile.</main>;
 
@@ -143,7 +144,7 @@ export default function Profile() {
           ) : (
             <div style={{ width: 110, height: 110, borderRadius: '50%', display: 'grid', placeItems: 'center', fontSize: '3.2rem', fontWeight: 800, background: 'linear-gradient(135deg, #fe332d, #ff8a00)' }}>{name[0].toUpperCase()}</div>
           )}
-          <button onClick={() => setEditing(!editing)} aria-label="Edit profile" style={{ position: 'absolute', right: -2, bottom: 0, width: 40, height: 40, minHeight: 0, padding: 0, borderRadius: '50%', background: '#2a2a35', border: `3px solid ${C.bg}`, display: 'grid', placeItems: 'center' }}>
+          <button onClick={() => setEditing(!editing)} aria-label="Edit profile" style={{ position: 'absolute', right: -2, bottom: 0, width: 40, height: 40, minHeight: 0, padding: 0, borderRadius: '50%', background: 'var(--pf-fab)', color: C.text, border: `3px solid ${C.bg}`, display: 'grid', placeItems: 'center' }}>
             <Icon name="edit" size={18} />
           </button>
         </div>
@@ -194,6 +195,7 @@ export default function Profile() {
         <Row icon="card" title="Payment Methods" text="Cards, mobile money, etc." soon />
         <Row icon="heart" title="My Favorites" text="Saved items & stores" soon />
         <Row icon="shield" title="Privacy & Security" text="Manage your data" soon />
+        <ThemeToggle />
       </div>
 
       <button

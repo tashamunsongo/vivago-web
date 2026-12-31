@@ -6,14 +6,14 @@ const CSS = `
 .help-bubble { position: absolute; border-radius: 50%; background: rgba(255, 210, 31, 0.35); animation: helpFloat 6s ease-in-out infinite; }
 .help-wave { display: inline-block; transform-origin: 70% 70%; animation: helpWave 2.2s ease-in-out infinite; }
 .help-cards { max-width: 520px; margin: -28px auto 0; padding: 0 16px 100px; display: grid; gap: 12px; position: relative; }
-.help-card { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 16px; background: #fff; color: #1a1a1a; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+.help-card { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 16px; background: var(--surface); color: var(--ink); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
   animation: helpPop 0.6s ease both; transition: transform 0.2s; }
 .help-card:nth-child(2) { animation-delay: 0.15s; }
 .help-card:nth-child(3) { animation-delay: 0.3s; }
 .help-card:hover { transform: translateY(-3px); text-decoration: none; }
 .help-icon { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-size: 1.4rem; background: linear-gradient(135deg, #fe332d, #ffb000); }
 .help-card strong { display: block; }
-.help-card span { color: #555; }
+.help-card span { color: var(--muted); }
 @keyframes helpShift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
 @keyframes helpPop { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 @keyframes helpFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-18px); } }

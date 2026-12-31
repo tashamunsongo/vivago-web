@@ -14,9 +14,15 @@ export const viewport = {
   themeColor: '#fe332d',
 };
 
+// Sets the saved (or device) theme before the page paints, so there is no flash.
+const THEME_SCRIPT = "try{var t=localStorage.getItem('vivago-theme');if(!t&&matchMedia('(prefers-color-scheme: dark)').matches)t='dark';if(t)document.documentElement.dataset.theme=t}catch(e){}";
+
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
         {children}
         <BottomNav />

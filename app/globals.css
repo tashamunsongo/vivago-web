@@ -618,3 +618,22 @@ button:not(:disabled):active, .btn:active { transform: scale(0.97); }
 @keyframes lifeBounce { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-6px); } }
 @keyframes lifePulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
 @media (prefers-reduced-motion: reduce) { .page-hero, .page-hero *, .hero-bubble, .hero-icon, .pill, main > * { animation: none !important; } }
+
+/* ---------- Light and dark mode ---------- */
+:root {
+  --pf-bg: #f6f4f1; --pf-card: #ffffff; --pf-line: #e8e4df; --pf-text: #17171a; --pf-muted: #6e6e78; --pf-chip: #fff1e6; --pf-fab: #ebe7e2;
+}
+:root[data-theme="dark"] {
+  --ink: #f3f3f5; --text: #cfcfd6; --muted: #9a9aa6; --line: #2e2e38; --line-strong: #3a3a46;
+  --bg: #0f0f14; --surface: #1a1a22; --primary: #f0443e; --primary-dark: #d92a25;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5); --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.55);
+  --pf-bg: #121218; --pf-card: #1c1c25; --pf-line: #2c2c38; --pf-text: #ffffff; --pf-muted: #a0a0ae; --pf-chip: #3a2a22; --pf-fab: #2a2a35;
+  color-scheme: dark;
+}
+:root[data-theme="dark"] .site-header, :root[data-theme="dark"] .menu-panel, :root[data-theme="dark"] .cat-tile, :root[data-theme="dark"] .role-card,
+:root[data-theme="dark"] .help-card { background: var(--surface); color: var(--ink); }
+:root[data-theme="dark"] .help-card span { color: var(--muted); }
+:root[data-theme="dark"] input, :root[data-theme="dark"] select, :root[data-theme="dark"] textarea { background: var(--surface); color: var(--ink); border-color: var(--line-strong); }
+:root[data-theme="dark"] .btn-soft { background: #2a1d1c; border-color: #4a2927; }
+:root[data-theme="dark"] .logo-ph, :root[data-theme="dark"] .thumb-ph { background: #2a1d1c; }
+body, .site-header, .cat-tile, .role-card { transition: background-color 0.25s, color 0.25s; }
