@@ -1,4 +1,5 @@
 'use client';
+import PageHero from '../../components/PageHero';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '../../lib/supabase';
@@ -20,7 +21,7 @@ export default function Notifications() {
 
   return (
     <main style={{ maxWidth: 480, margin: '0 auto', padding: 16 }}>
-      <h1>Notifications</h1>
+      <PageHero icon="🔔" title="Updates" subtitle="News about your deliveries" />
       {message && <p>{message} <Link href="/login">Log in</Link></p>}
       {list?.length === 0 && <p>No updates yet.</p>}
       {list?.map((n) => <p key={n.id}>{n.body}<br /><small>{new Date(n.created_at).toLocaleString()}</small></p>)}

@@ -1,4 +1,5 @@
 'use client';
+import PageHero from '../../components/PageHero';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '../../lib/supabase';
@@ -87,7 +88,7 @@ export default function Profile() {
   return (
     <main style={{ maxWidth: 420, margin: '0 auto', padding: 16 }}>
       <p><Link href="/">← Home</Link></p>
-      <h1>Profile</h1>
+      <PageHero icon="😊" title="Your profile" subtitle="Your name and picture" />
       {loading && <p>Loading...</p>}
       {!loading && !user && <p><Link href="/login">Log in</Link> to edit your profile.</p>}
       {error && <p>{error}</p>}

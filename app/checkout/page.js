@@ -1,4 +1,5 @@
 'use client';
+import PageHero from '../../components/PageHero';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase, money } from '../../lib/supabase';
@@ -56,7 +57,7 @@ export default function Checkout() {
   if (done)
     return (
       <main style={box}>
-        <h1>Order confirmed</h1>
+        <PageHero icon="🎉" title="Order confirmed" subtitle="Your food is on its way to being made" />
         <p>{order.storeName} has received your order. Pay cash when it arrives.</p>
         <Link href="/orders" className="btn">View my orders</Link>
       </main>
@@ -65,8 +66,7 @@ export default function Checkout() {
 
   return (
     <main style={box}>
-      <small>Step {step + 1} of 4</small>
-      <h1>{TITLES[step]}</h1>
+      <PageHero icon="🛒" title={TITLES[step]} subtitle={`Step ${step + 1} of 4`} />
       <form onSubmit={next} style={{ display: 'grid', gap: 10 }}>
         {step === 0 && (<>{summary}<p>Subtotal: <strong>{money(subtotal)}</strong></p><Link href={`/restaurants/${order.storeId}`}>Change basket</Link></>)}
         {step === 1 && (

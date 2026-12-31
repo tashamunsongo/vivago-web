@@ -1,4 +1,5 @@
 'use client';
+import PageHero from '../../components/PageHero';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase, money } from '../../lib/supabase';
@@ -55,7 +56,7 @@ export default function Send() {
 
   return (
     <main style={box}>
-      <h1>Send a package</h1>
+      <PageHero icon="📦" title="Send a package" subtitle="Pickup to doorstep, fast" />
       {done ? (
         <>
           <h2>Request confirmed</h2>

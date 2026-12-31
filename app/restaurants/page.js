@@ -1,4 +1,5 @@
 'use client';
+import PageHero from '../../components/PageHero';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '../../lib/supabase';
@@ -58,7 +59,7 @@ export default function Stores() {
       </header>
 
       <main style={{ maxWidth: 600, margin: '0 auto', padding: 16 }}>
-        <h1>What would you like delivered?</h1>
+        <PageHero icon="🍔" title="What would you like delivered?" />
         <nav className="chips">
           {CATEGORIES.map(([key, label]) => (
             <button key={key} onClick={() => setCat(key)} disabled={cat === key}>{label}</button>

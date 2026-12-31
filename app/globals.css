@@ -595,3 +595,26 @@ input[type="file"] { padding: 9px; background: #fff; }
 .fly-basket { position: fixed; right: 16px; bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 55; display: flex; align-items: center; gap: 8px; padding: 12px 18px; border-radius: 999px; background: linear-gradient(135deg, #fe332d, #f57c00); color: #fff; font-weight: 800; box-shadow: var(--shadow-md); }
 .fly-basket:hover { text-decoration: none; }
 .fly-dot { position: fixed; z-index: 70; width: 34px; height: 34px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, #ffd21f 0%, #ff8a00 55%, #fe332d 100%); box-shadow: 0 0 14px rgba(254, 51, 45, 0.6); }
+
+/* ---------- Shared page banner and motion ---------- */
+.page-hero { position: relative; overflow: hidden; text-align: center; color: #fff; padding: 28px 18px; margin-bottom: 18px; border-radius: 20px;
+  background: linear-gradient(125deg, #c9150f 0%, #fe332d 32%, #f4511e 66%, #f57c00 100%); background-size: 200% 200%; animation: lifeShift 8s ease-in-out infinite; }
+.page-hero h1 { color: #fff; margin: 0 0 4px; animation: lifeIn 0.6s ease both; }
+.page-hero p { color: #fff; margin: 0; animation: lifeIn 0.6s 0.2s ease both; }
+.hero-bubble { position: absolute; border-radius: 50%; background: rgba(255, 210, 31, 0.35); animation: lifeFloat 6s ease-in-out infinite; }
+.hero-icon { display: inline-block; animation: lifeBounce 2.4s ease-in-out infinite; }
+main > *:not(.fly-basket):not(.help-hero):not(.help-cards):not(.page-hero) { animation: lifeIn 0.5s ease both; }
+main > *:nth-child(2) { animation-delay: 0.05s; }
+main > *:nth-child(3) { animation-delay: 0.1s; }
+main > *:nth-child(4) { animation-delay: 0.15s; }
+main > *:nth-child(5) { animation-delay: 0.2s; }
+button, .btn, .cat-tile, .role-card { transition: transform 0.18s ease, box-shadow 0.18s ease; }
+button:not(:disabled):hover, .btn:hover, .cat-tile:hover, .role-card:hover { transform: translateY(-2px); }
+button:not(:disabled):active, .btn:active { transform: scale(0.97); }
+.pill { animation: lifePulse 2.4s ease-in-out infinite; }
+@keyframes lifeShift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@keyframes lifeIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes lifeFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-16px); } }
+@keyframes lifeBounce { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-6px); } }
+@keyframes lifePulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
+@media (prefers-reduced-motion: reduce) { .page-hero, .page-hero *, .hero-bubble, .hero-icon, .pill, main > * { animation: none !important; } }
