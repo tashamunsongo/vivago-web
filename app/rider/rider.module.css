@@ -40,3 +40,4 @@
 .app .error{color:var(--primary)}
 .app button.error:hover:not(:disabled){background:var(--surface)}
 @media (prefers-reduced-motion:reduce){.app>*,.card{animation:none}}
+.card input{margin-top:8px}
