@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabase, money } from '../../lib/supabase';
 import Loader from '../../components/Loader';
+import ThemeToggle from '../../components/ThemeToggle';
 import s from './rider.module.css';
 
 const SELECT = 'id, status, payment_method, delivery_address, delivery_lat, delivery_lng, customer_phone, notes, total_ngwee, delivery_fee_ngwee, created_at, updated_at, restaurants(name, address, phone, lat, lng)';
@@ -149,7 +150,7 @@ export default function RiderPage() {
 
   const active = (o) => (
     <div key={o.id} className={s.card}>
-      <small>#{o.id.slice(0, 6)}, {LABELS[o.status]}</small>
+      <div className={s.row}><small>#{o.id.slice(0, 6)}</small><span className={`pill pill-${o.status}`}>{LABELS[o.status]}</span></div>
       <div className={s.stop}>
         <small>Pick up at</small><b>{o.restaurants?.name}</b><small>{o.restaurants?.address}</small>
         <div className={s.links}>
@@ -173,9 +174,13 @@ export default function RiderPage() {
 
   return (
     <div className={s.app}>
-      <header className={s.row}>
-        <div><small>Welcome back</small><h1>{tab === 'home' ? name : TABS.find((t) => t[0] === tab)[2]}</h1></div>
-        <Link href="/notifications" aria-label="Notifications">🔔</Link>
+      <header className={`page-hero ${s.hero}`}>
+        <div className="hero-confetti" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <span key={i} />)}</div>
+        <span className="hero-bubble" style={{ width: 64, height: 64, left: '6%', top: 10 }} />
+        <span className="hero-bubble" style={{ width: 34, height: 34, right: '14%', bottom: 14, animationDelay: '1.5s' }} />
+        <Link href="/notifications" className={s.bell} aria-label="Notifications">🔔</Link>
+        <h1><span className="hero-icon" aria-hidden="true">🛵 </span>{tab === 'home' ? name : TABS.find((x) => x[0] === tab)[2]}</h1>
+        {tab === 'home' && <p>Welcome back</p>}
       </header>
       {message && <p className={s.error} role="alert">{message}</p>}
 
@@ -230,6 +235,7 @@ export default function RiderPage() {
         <div className={s.card}><b>{name}</b><small>{user.email}</small><small>Vehicle: {rider.vehicle || 'Not set'}</small><span className={s.price}>Verified rider</span></div>
         <Link className={s.card} href="/profile">Account details</Link>
         <Link className={s.card} href="/help">Help and support</Link>
+        <div className={s.card}><ThemeToggle /></div>
         <button className={`${s.card} ${s.error}`} onClick={logout}>Log out</button>
       </>}
 
