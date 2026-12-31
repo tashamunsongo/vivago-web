@@ -1,0 +1,30 @@
+.app{min-height:100vh;max-width:520px;margin:0 auto;padding:20px 16px 100px;background:#13111a;color:#f4f2fa;box-shadow:0 0 0 100vmax #13111a;clip-path:inset(0 -100vmax)}
+.app h1,.app h2{color:#fff;margin:0}.app h2{font-size:18px;margin:22px 0 10px}
+.app small{display:block;color:#a7a2b8}
+.app button{font:inherit;color:inherit;border:0;background:#1f1c29;border-radius:14px;cursor:pointer;box-shadow:none}
+.app a{color:#b49bff}.app :focus-visible{outline:2px solid #fff}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.card{display:block;width:100%;background:#1f1c29;border-radius:16px;padding:14px;margin-top:10px;text-align:left}
+.app a.card{color:#f4f2fa}
+.app .primary{display:block;width:100%;background:#8254f5;color:#fff;font-weight:700;text-align:center;padding:13px;margin-top:12px;border-radius:14px}
+.app .online{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;padding:16px;margin-top:16px}
+.app .online.on{background:#8254f5}.online.on small{color:#fff}
+.online i{width:46px;height:26px;border-radius:13px;background:#555;position:relative}
+.online i::after{content:'';position:absolute;width:20px;height:20px;top:3px;left:3px;border-radius:50%;background:#fff;transition:left .2s}
+.online.on i{background:#3ddc84}.online.on i::after{left:23px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);background:#1f1c29;border-radius:16px;padding:14px;margin-top:12px;text-align:center}
+.stats b{font-size:20px}
+.price{color:#b49bff;font-weight:800}
+.stop{border-left:3px solid #8254f5;padding-left:12px;margin-top:12px}
+.links{display:flex;gap:16px;margin-top:4px}
+.card iframe{width:100%;height:320px;border:0;border-radius:12px}
+.chips{display:flex;gap:8px;margin-top:14px}
+.app .chips button{padding:8px 14px;border-radius:20px}.app .chips .on{background:#8254f5}
+.total{font-size:36px;font-weight:800;margin-top:14px}
+.chart{display:flex;gap:8px;height:150px;margin-top:10px;text-align:center}
+.chart div{flex:1;display:flex;flex-direction:column;justify-content:flex-end}
+.chart i{background:#8254f5;border-radius:6px 6px 0 0;min-height:2px}
+.nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;background:#1a1723;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:60}
+.app .nav button{flex:1;max-width:104px;background:none;font-size:12px;color:#a7a2b8}
+.nav span{display:block;font-size:20px}.app .nav .on{color:#b49bff;font-weight:700}
+.error{color:#ff7b7b}

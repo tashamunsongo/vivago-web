@@ -4,312 +4,242 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabase, money } from '../../lib/supabase';
 import Loader from '../../components/Loader';
+import s from './rider.module.css';
 
-const ORDER_SELECT =
-  'id, status, payment_method, payment_status, delivery_address, delivery_lat, delivery_lng, customer_phone, notes, total_ngwee, delivery_fee_ngwee, created_at, updated_at, restaurants(name, address, phone, lat, lng)';
+const SELECT = 'id, status, payment_method, delivery_address, delivery_lat, delivery_lng, customer_phone, notes, total_ngwee, delivery_fee_ngwee, created_at, updated_at, restaurants(name, address, phone, lat, lng)';
+const LABELS = { accepted: 'Store accepted', preparing: 'Being prepared', ready: 'Ready for pickup', picked_up: 'Out for delivery' };
+const TABS = [['home', '🏠', 'Home'], ['orders', '📋', 'Orders'], ['map', '🗺️', 'Map'], ['earnings', '👛', 'Earnings'], ['profile', '👤', 'Profile']];
+const DAY = 86400000;
 
-const LABELS = {
-  accepted: 'Store accepted',
-  preparing: 'Being prepared',
-  ready: 'Ready for pickup',
-  picked_up: 'Out for delivery',
-};
-
-// Opens turn-by-turn directions in the phone's own Google Maps app (no API key needed).
-function mapsLink(lat, lng, text) {
+function maps(lat, lng, text) {
   const q = lat != null && lng != null ? `${lat},${lng}` : text;
-  if (!q) return null;
-  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(q)}`;
+  return q ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(q)}` : null;
 }
-
 function beep() {
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = ctx.createOscillator();
-    osc.connect(ctx.destination);
-    osc.frequency.value = 660;
-    osc.start();
-    setTimeout(() => {
-      osc.stop();
-      ctx.close();
-    }, 400);
+    const c = new (window.AudioContext || window.webkitAudioContext)();
+    const o = c.createOscillator();
+    o.connect(c.destination);
+    o.start();
+    setTimeout(() => { o.stop(); c.close(); }, 400);
   } catch {}
 }
+const startOfDay = (d) => new Date(d).setHours(0, 0, 0, 0);
+const when = (d) => new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const sum = (list) => list.reduce((t, o) => t + (o.delivery_fee_ngwee || 0), 0);
 
 export default function RiderPage() {
   const router = useRouter();
-  const [userId, setUserId] = useState(null);
+  const [user, setUser] = useState(null);
   const [rider, setRider] = useState(null);
-  const [available, setAvailable] = useState([]);
-  const [mine, setMine] = useState([]);
-  const [delivered, setDelivered] = useState([]);
-  const [tab, setTab] = useState('available');
+  const [data, setData] = useState({ available: [], mine: [], done: [], cancelled: [] });
+  const [tab, setTab] = useState('home');
+  const [period, setPeriod] = useState('week');
+  const [filter, setFilter] = useState('all');
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
-  const seenAvailable = useRef(null);
+  const seen = useRef(null);
 
-  async function loadAll(uid) {
-    const [a, m, d] = await Promise.all([
-      supabase
-        .from('orders')
-        .select(ORDER_SELECT)
-        .is('rider_id', null)
-        .in('status', ['accepted', 'preparing', 'ready'])
-        .order('created_at', { ascending: true }),
-      supabase
-        .from('orders')
-        .select(ORDER_SELECT)
-        .eq('rider_id', uid)
-        .in('status', ['accepted', 'preparing', 'ready', 'picked_up'])
-        .order('created_at', { ascending: true }),
-      supabase
-        .from('orders')
-        .select(ORDER_SELECT)
-        .eq('rider_id', uid)
-        .eq('status', 'delivered')
-        .order('updated_at', { ascending: false })
-        .limit(200),
+  async function load(uid) {
+    const q = () => supabase.from('orders').select(SELECT);
+    const [a, m, d, c] = await Promise.all([
+      q().is('rider_id', null).in('status', ['accepted', 'preparing', 'ready']).order('created_at'),
+      q().eq('rider_id', uid).in('status', Object.keys(LABELS)).order('created_at'),
+      q().eq('rider_id', uid).eq('status', 'delivered').order('updated_at', { ascending: false }).limit(1000),
+      q().eq('rider_id', uid).eq('status', 'cancelled').order('updated_at', { ascending: false }).limit(100),
     ]);
     const err = a.error || m.error || d.error;
-    if (err) setMessage(err.message);
-
-    // Beep when a new delivery becomes available (browsers allow sound only after you've clicked the page once).
-    const av = a.data || [];
-    const ids = new Set(av.map((o) => o.id));
-    if (seenAvailable.current) {
-      for (const id of ids) {
-        if (!seenAvailable.current.has(id)) {
-          beep();
-          break;
-        }
-      }
-    }
-    seenAvailable.current = ids;
-
-    setAvailable(av);
-    setMine(m.data || []);
-    setDelivered(d.data || []);
+    if (err) return setMessage(err.message);
+    if (seen.current && a.data.some((o) => !seen.current.has(o.id))) beep();
+    seen.current = new Set(a.data.map((o) => o.id));
+    setData({ available: a.data, mine: m.data, done: d.data, cancelled: c.data || [] });
   }
 
   useEffect(() => {
-    async function init() {
-      const { data: s } = await supabase.auth.getSession();
-      if (!s.session) return router.push('/login');
-      const uid = s.session.user.id;
-      setUserId(uid);
-
-      const { data: r, error } = await supabase
-        .from('riders')
-        .select('id, vehicle, is_verified, is_available')
-        .eq('id', uid)
-        .maybeSingle();
+    (async () => {
+      const { data: x } = await supabase.auth.getSession();
+      if (!x.session) return router.push('/login?as=rider');
+      const u = x.session.user;
+      setUser(u);
+      const { data: r, error } = await supabase.from('riders').select('id, vehicle, is_verified, is_available').eq('id', u.id).maybeSingle();
       if (error) setMessage(error.message);
       setRider(r);
-      if (r && r.is_verified) await loadAll(uid);
+      if (r?.is_verified) await load(u.id);
       setLoading(false);
-    }
-    init();
+    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Live updates, plus a safety refresh every 20 seconds.
-  const verified = !!(rider && rider.is_verified);
+  const uid = user?.id;
+  const verified = !!rider?.is_verified;
   useEffect(() => {
-    if (!userId || !verified) return;
-    const channel = supabase
-      .channel('rider-orders-' + userId)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => loadAll(userId))
+    if (!uid || !verified) return;
+    const ch = supabase.channel('rider-orders-' + uid)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => load(uid))
       .subscribe();
-    const timer = setInterval(() => loadAll(userId), 20000);
-    return () => {
-      supabase.removeChannel(channel);
-      clearInterval(timer);
-    };
+    const t = setInterval(() => load(uid), 20000);
+    return () => { supabase.removeChannel(ch); clearInterval(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId, verified]);
+  }, [uid, verified]);
 
-  async function claim(orderId) {
+  async function rpc(name, args, next) {
     setMessage('');
-    const { error } = await supabase.rpc('claim_order', { p_order_id: orderId });
-    if (error) {
-      setMessage(error.message === 'order not available' ? 'Sorry, another rider just took that order.' : error.message);
-    } else {
-      setTab('mine');
-    }
-    await loadAll(userId);
+    const { error } = await supabase.rpc(name, args);
+    await load(uid);
+    if (error) setMessage(error.message === 'order not available' ? 'Another rider just took that order.' : error.message);
+    else if (next) setTab(next);
   }
-
-  async function setStatus(o, status) {
-    setMessage('');
-    if (status === 'delivered' && o.payment_method === 'cash') {
-      if (!window.confirm(`Confirm you collected ${money(o.total_ngwee)} in cash?`)) return;
-    }
-    const { error } = await supabase.rpc('update_order_status', { p_order_id: o.id, p_new: status });
-    if (error) setMessage(error.message);
-    await loadAll(userId);
+  function advance(o) {
+    const status = o.status === 'ready' ? 'picked_up' : 'delivered';
+    if (status === 'delivered' && o.payment_method === 'cash' && !window.confirm(`Confirm you collected ${money(o.total_ngwee)} in cash?`)) return;
+    rpc('update_order_status', { p_order_id: o.id, p_new: status });
   }
-
-  async function toggleAvailable() {
-    setMessage('');
-    const { data, error } = await supabase
-      .from('riders')
-      .update({ is_available: !rider.is_available })
-      .eq('id', userId)
-      .select('id, vehicle, is_verified, is_available')
-      .single();
+  async function toggle() {
+    const { data: r, error } = await supabase.from('riders').update({ is_available: !rider.is_available }).eq('id', uid).select('id, vehicle, is_verified, is_available').single();
     if (error) return setMessage(error.message);
-    setRider(data);
+    setRider(r);
   }
-
   async function logout() {
     await supabase.auth.signOut();
-    router.push('/login');
+    router.push('/login?as=rider');
   }
 
   if (loading) return <Loader />;
-
-  if (!rider) {
+  if (!verified) {
     return (
-      <main style={{ maxWidth: 600, margin: '0 auto', padding: 16 }}>
-        <p>This account isn&apos;t set up as a rider yet. Please contact VivaGo.</p>
-        {message && <p style={{ color: 'crimson' }}>{message}</p>}
-        <Link href="/">Back to home</Link> | <button onClick={logout}>Log out</button>
-      </main>
-    );
-  }
-
-  if (!rider.is_verified) {
-    return (
-      <main style={{ maxWidth: 600, margin: '0 auto', padding: 16 }}>
-        <h1>Rider</h1>
-        <p>Your account is waiting for verification by VivaGo. You&apos;ll be able to take deliveries once it&apos;s approved.</p>
-        <button onClick={logout}>Log out</button>
-      </main>
-    );
-  }
-
-  // Earnings per day, from delivered orders. Per-delivery pay = the delivery fee (see note in the guide).
-  const byDay = {};
-  for (const o of delivered) {
-    const day = new Date(o.updated_at).toLocaleDateString('en-CA');
-    if (!byDay[day]) byDay[day] = { deliveries: 0, earnings: 0, cash: 0 };
-    byDay[day].deliveries += 1;
-    byDay[day].earnings += o.delivery_fee_ngwee;
-    if (o.payment_method === 'cash') byDay[day].cash += o.total_ngwee;
-  }
-  const days = Object.entries(byDay).sort((x, y) => y[0].localeCompare(x[0]));
-
-  const card = { border: '1px solid #ccc', borderRadius: 8, padding: 12, marginBottom: 12 };
-
-  function renderAvailable(o) {
-    return (
-      <div key={o.id} style={card}>
-        <strong>#{o.id.slice(0, 6)}</strong> - {LABELS[o.status]}
-        <div>Pickup: <strong>{o.restaurants?.name}</strong>{o.restaurants?.address ? `, ${o.restaurants.address}` : ''}</div>
-        <div>Deliver to: {o.delivery_address}</div>
-        <div>You earn: <strong>{money(o.delivery_fee_ngwee)}</strong></div>
-        <div style={{ marginTop: 8 }}>
-          <button onClick={() => claim(o.id)}>Claim this delivery</button>
-        </div>
+      <div className={s.app}>
+        <p>{rider ? 'Your account is waiting for VivaGo to verify it.' : 'This account isn’t set up as a rider yet. Please contact VivaGo.'}</p>
+        {message && <p className={s.error}>{message}</p>}
+        <button className={s.primary} onClick={logout}>Log out</button>
       </div>
     );
   }
 
-  function renderMine(o) {
-    const pickupMap = mapsLink(o.restaurants?.lat, o.restaurants?.lng, o.restaurants?.address || o.restaurants?.name);
-    const dropMap = mapsLink(o.delivery_lat, o.delivery_lng, o.delivery_address);
-    return (
-      <div key={o.id} style={{ ...card, border: o.status === 'ready' ? '2px solid orange' : card.border }}>
-        <strong>#{o.id.slice(0, 6)}</strong> - {LABELS[o.status]}
+  const { available, mine, done, cancelled } = data;
+  const today = startOfDay(Date.now());
+  const todays = done.filter((o) => startOfDay(o.updated_at) === today);
+  const name = user.user_metadata?.full_name || user.email.split('@')[0];
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const day = new Date(today);
+    day.setDate(day.getDate() - 6 + i);
+    return { label: day.toLocaleDateString('en-GB', { weekday: 'short' }), value: sum(done.filter((o) => startOfDay(o.updated_at) === day.getTime())) };
+  });
+  const max = Math.max(...week.map((d) => d.value), 1);
+  const since = period === 'week' ? today - 6 * DAY : period === 'month' ? new Date(today).setDate(1) : 0;
+  const inPeriod = done.filter((o) => new Date(o.updated_at) >= since);
+  const history = [...(filter === 'cancelled' ? [] : done), ...(filter === 'completed' ? [] : cancelled)]
+    .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
 
-        <div style={{ marginTop: 8 }}>
-          <strong>1. Pick up from {o.restaurants?.name}</strong>
-          <div>{o.restaurants?.address}</div>
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-            {o.restaurants?.phone && <a href={`tel:${o.restaurants.phone}`}>Call store</a>}
-            {pickupMap && <a href={pickupMap} target="_blank" rel="noreferrer">Navigate to store</a>}
-          </div>
-        </div>
+  const chips = (value, set, options) => (
+    <div className={s.chips}>
+      {options.map(([k, l]) => <button key={k} className={value === k ? s.on : ''} onClick={() => set(k)}>{l}</button>)}
+    </div>
+  );
+  const stats = (items) => (
+    <div className={s.stats}>{items.map(([v, l]) => <div key={l}><b>{v}</b><small>{l}</small></div>)}</div>
+  );
 
-        <div style={{ marginTop: 8 }}>
-          <strong>2. Deliver to</strong>
-          <div>{o.delivery_address}</div>
-          {o.notes && <div><small>Note: {o.notes}</small></div>}
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-            <a href={`tel:${o.customer_phone}`}>Call customer ({o.customer_phone})</a>
-            {dropMap && <a href={dropMap} target="_blank" rel="noreferrer">Navigate to customer</a>}
-          </div>
-        </div>
+  const offer = (o) => (
+    <div key={o.id} className={s.card}>
+      <div className={s.row}><b>{o.restaurants?.name}</b><span className={s.price}>{money(o.delivery_fee_ngwee)}</span></div>
+      <small>Deliver to {o.delivery_address}</small>
+      <button className={s.primary} onClick={() => rpc('claim_order', { p_order_id: o.id }, 'orders')}>Accept delivery</button>
+    </div>
+  );
 
-        <div style={{ marginTop: 8 }}>
-          {o.payment_method === 'cash' ? (
-            <strong>COLLECT {money(o.total_ngwee)} CASH from the customer</strong>
-          ) : (
-            <span>Already paid by mobile money. Collect nothing.</span>
-          )}
-          <div>You earn: <strong>{money(o.delivery_fee_ngwee)}</strong></div>
-        </div>
-
-        <div style={{ marginTop: 8 }}>
-          {o.status === 'ready' && <button onClick={() => setStatus(o, 'picked_up')}>I&apos;ve picked it up</button>}
-          {o.status === 'picked_up' && <button onClick={() => setStatus(o, 'delivered')}>Delivered</button>}
-          {(o.status === 'accepted' || o.status === 'preparing') && <em>Wait until the store marks it ready.</em>}
+  const active = (o) => (
+    <div key={o.id} className={s.card}>
+      <small>#{o.id.slice(0, 6)}, {LABELS[o.status]}</small>
+      <div className={s.stop}>
+        <small>Pick up at</small><b>{o.restaurants?.name}</b><small>{o.restaurants?.address}</small>
+        <div className={s.links}>
+          <a href={maps(o.restaurants?.lat, o.restaurants?.lng, o.restaurants?.address || o.restaurants?.name)} target="_blank" rel="noreferrer">Navigate</a>
+          {o.restaurants?.phone && <a href={`tel:${o.restaurants.phone}`}>Call store</a>}
         </div>
       </div>
-    );
-  }
+      <div className={s.stop}>
+        <small>Deliver to</small><b>{o.delivery_address}</b>{o.notes && <small>Note: {o.notes}</small>}
+        <div className={s.links}>
+          <a href={maps(o.delivery_lat, o.delivery_lng, o.delivery_address)} target="_blank" rel="noreferrer">Navigate</a>
+          <a href={`tel:${o.customer_phone}`}>Call customer</a>
+        </div>
+      </div>
+      <p>{o.payment_method === 'cash' ? <b>Collect {money(o.total_ngwee)} in cash</b> : 'Paid by mobile money. Collect nothing.'}</p>
+      {o.status === 'ready' || o.status === 'picked_up'
+        ? <button className={s.primary} onClick={() => advance(o)}>{o.status === 'ready' ? 'Mark as picked up' : 'Mark as delivered'}</button>
+        : <small>Wait until the store marks it ready.</small>}
+    </div>
+  );
 
   return (
-    <main style={{ maxWidth: 700, margin: '0 auto', padding: 16 }}>
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <h1 style={{ margin: 0 }}>Rider</h1>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button onClick={toggleAvailable}>{rider.is_available ? 'Available (click to go offline)' : 'Offline (click to go available)'}</button>
-          <button onClick={logout}>Log out</button>
-        </div>
+    <div className={s.app}>
+      <header className={s.row}>
+        <div><small>Welcome back</small><h1>{tab === 'home' ? name : TABS.find((t) => t[0] === tab)[2]}</h1></div>
+        <Link href="/notifications" aria-label="Notifications">🔔</Link>
       </header>
+      {message && <p className={s.error} role="alert">{message}</p>}
 
-      <nav style={{ display: 'flex', gap: 8, margin: '16px 0', flexWrap: 'wrap' }}>
-        <button onClick={() => setTab('available')} disabled={tab === 'available'}>Available ({available.length})</button>
-        <button onClick={() => setTab('mine')} disabled={tab === 'mine'}>My deliveries ({mine.length})</button>
-        <button onClick={() => setTab('earnings')} disabled={tab === 'earnings'}>Earnings</button>
-        <button onClick={() => loadAll(userId)}>Refresh</button>
-      </nav>
+      {tab === 'home' && <>
+        <button className={`${s.online} ${rider.is_available ? s.on : ''}`} onClick={toggle} role="switch" aria-checked={rider.is_available}>
+          <span><b>{rider.is_available ? 'You’re online' : 'You’re offline'}</b><small>{rider.is_available ? 'Accepting delivery requests' : 'Tap to go online'}</small></span>
+          <i />
+        </button>
+        {stats([[todays.length, 'Today’s deliveries'], [money(sum(todays)), 'Today’s earnings'], [done.length, 'All deliveries']])}
+        <button className={s.primary} onClick={() => setTab('earnings')}>View earnings details</button>
+        <h2>Available orders</h2>
+        {available.length ? available.map(offer) : <p>No orders waiting. New ones appear here by themselves.</p>}
+      </>}
 
-      {message && <p style={{ color: 'crimson' }}>{message}</p>}
+      {tab === 'orders' && <>
+        {mine.length ? mine.map(active) : <p>No active delivery. Accept one from Home.</p>}
+      </>}
 
-      {tab === 'available' && (
-        <section>
-          <h2>Available deliveries</h2>
-          {!rider.is_available && <p><em>You&apos;re offline. You can still claim, but go available so VivaGo knows you&apos;re working.</em></p>}
-          {available.length === 0 && <p>No deliveries waiting right now. This page refreshes by itself.</p>}
-          {available.map(renderAvailable)}
-        </section>
-      )}
-
-      {tab === 'mine' && (
-        <section>
-          <h2>My deliveries</h2>
-          {mine.length === 0 && <p>You have no active deliveries. Claim one from the Available tab.</p>}
-          {mine.map(renderMine)}
-        </section>
-      )}
-
-      {tab === 'earnings' && (
-        <section>
-          <h2>Earnings</h2>
-          {days.length === 0 && <p>No completed deliveries yet.</p>}
-          {days.map(([day, d]) => (
-            <div key={day} style={{ borderBottom: '1px solid #ddd', padding: '8px 0' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>{day} ({d.deliveries} deliveries)</span>
-                <strong>{money(d.earnings)}</strong>
-              </div>
-              {d.cash > 0 && <small>Cash collected from customers: {money(d.cash)}</small>}
+      {tab === 'map' && <>
+        {mine.length ? mine.map((o) => {
+          const picked = o.status === 'picked_up';
+          const place = picked ? o.delivery_address : o.restaurants?.address || o.restaurants?.name;
+          const at = picked ? [o.delivery_lat, o.delivery_lng] : [o.restaurants?.lat, o.restaurants?.lng];
+          return (
+            <div key={o.id} className={s.card}>
+              <iframe title={`Map to ${place}`} src={`https://maps.google.com/maps?q=${encodeURIComponent(at[0] != null ? at.join(',') : place)}&z=15&output=embed`} />
+              <small>{picked ? 'Delivering to' : 'Pick up from'}</small><b>{place}</b>
+              <a className={s.primary} href={maps(at[0], at[1], place)} target="_blank" rel="noreferrer">Start navigation</a>
             </div>
-          ))}
-        </section>
-      )}
-    </main>
+          );
+        }) : <p>Accept an order to see it on the map.</p>}
+      </>}
+
+      {tab === 'earnings' && <>
+        {chips(period, setPeriod, [['week', 'This week'], ['month', 'This month'], ['all', 'All time']])}
+        <div className={s.total}>{money(sum(inPeriod))}<small>{inPeriod.length} deliveries</small></div>
+        <div className={s.chart} aria-label="Earnings for the last 7 days">
+          {week.map((d) => <div key={d.label} title={money(d.value)}><i style={{ height: `${(d.value / max) * 100}%` }} /><small>{d.label}</small></div>)}
+        </div>
+        <h2>History</h2>
+        {chips(filter, setFilter, [['all', 'All'], ['completed', 'Completed'], ['cancelled', 'Cancelled']])}
+        {history.length === 0 && <p>Nothing here yet.</p>}
+        {history.map((o) => (
+          <div key={o.id} className={`${s.card} ${s.row}`}>
+            <div><b>{o.status === 'delivered' ? 'Delivered' : 'Cancelled'}</b><small>{o.restaurants?.name}, {when(o.updated_at)}</small></div>
+            <span>{o.status === 'delivered' ? `+${money(o.delivery_fee_ngwee)}` : '—'}</span>
+          </div>
+        ))}
+      </>}
+
+      {tab === 'profile' && <>
+        <div className={s.card}><b>{name}</b><small>{user.email}</small><small>Vehicle: {rider.vehicle || 'Not set'}</small><span className={s.price}>Verified rider</span></div>
+        <Link className={s.card} href="/profile">Account details</Link>
+        <Link className={s.card} href="/help">Help and support</Link>
+        <button className={`${s.card} ${s.error}`} onClick={logout}>Log out</button>
+      </>}
+
+      <nav className={s.nav}>
+        {TABS.map(([k, icon, l]) => (
+          <button key={k} className={tab === k ? s.on : ''} onClick={() => setTab(k)}>
+            <span>{icon}</span>{l}{k === 'orders' && mine.length > 0 && ` (${mine.length})`}
+          </button>
+        ))}
+      </nav>
+    </div>
   );
 }

@@ -47,7 +47,7 @@ export default function Login() {
     const role = profile?.role;
     if (role === 'admin') return router.push('/admin');
     if (role === 'restaurant_owner') return router.push('/dashboard');
-    if (role === 'rider') return router.push('/rider');
+    if (role === 'rider') return router.push('/welcome');
     if (joinAs === 'rider') return router.push('/join/rider');
     if (joinAs === 'store') return router.push('/join/store');
     router.push('/restaurants');

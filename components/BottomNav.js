@@ -13,6 +13,7 @@ const links = [
 
 export default function BottomNav() {
   const pathname = usePathname();
+  if (pathname.startsWith('/rider') || pathname === '/welcome') return null;
   const isActive = (href) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
   return (
     <nav style={{ position: 'fixed', bottom: 0, left: 0, right: 0, display: 'flex', justifyContent: 'space-around', padding: 12, background: 'var(--surface)', borderTop: '1px solid var(--line)', zIndex: 50 }}>
