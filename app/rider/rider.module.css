@@ -33,9 +33,9 @@
 .chart div{flex:1;display:flex;flex-direction:column;justify-content:flex-end}
 .chart i{background:linear-gradient(#ffd21f,#ff8a00,#fe332d);border-radius:6px 6px 0 0;min-height:2px}
 .nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;background:var(--surface);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:60}
-.app .nav button{flex:1;max-width:104px;background:none;border:0;font-size:12px;color:var(--muted)}
+.app .nav button{flex:1;max-width:104px;background:none;border:0;font-size:12px;color:var(--ink)}
 .app .nav button:hover:not(:disabled){background:var(--bg)}
-.nav span{display:block;font-size:20px}
+.nav svg{display:block;width:22px;height:22px;margin:0 auto 2px;fill:none;stroke:var(--primary);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .app .nav button.on{color:var(--primary);font-weight:700}
 .app .error{color:var(--primary)}
 .app button.error:hover:not(:disabled){background:var(--surface)}

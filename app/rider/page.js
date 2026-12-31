@@ -9,7 +9,13 @@ import s from './rider.module.css';
 
 const SELECT = 'id, status, payment_method, delivery_address, delivery_lat, delivery_lng, customer_phone, notes, total_ngwee, delivery_fee_ngwee, created_at, updated_at, restaurants(name, address, phone, lat, lng)';
 const LABELS = { accepted: 'Store accepted', preparing: 'Being prepared', ready: 'Ready for pickup', picked_up: 'Out for delivery' };
-const TABS = [['home', '🏠', 'Home'], ['orders', '📋', 'Orders'], ['map', '🗺️', 'Map'], ['earnings', '👛', 'Earnings'], ['profile', '👤', 'Profile']];
+const TABS = [
+  ['home', 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', 'Home'],
+  ['orders', 'M6 4h12v17H6zM9 9h6M9 13h6M9 17h4', 'Orders'],
+  ['map', 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14', 'Map'],
+  ['earnings', 'M3 7h18v12H3zM3 7l13-3v3M16 13h2', 'Earnings'],
+  ['profile', 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6', 'Profile'],
+];
 const DAY = 86400000;
 
 function maps(lat, lng, text) {
@@ -242,7 +248,7 @@ export default function RiderPage() {
       <nav className={s.nav}>
         {TABS.map(([k, icon, l]) => (
           <button key={k} className={tab === k ? s.on : ''} onClick={() => setTab(k)}>
-            <span>{icon}</span>{l}{k === 'orders' && mine.length > 0 && ` (${mine.length})`}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>{l}{k === 'orders' && mine.length > 0 && ` (${mine.length})`}
           </button>
         ))}
       </nav>
