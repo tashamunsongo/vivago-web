@@ -3,9 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabase, money } from '../../lib/supabase';
+import { uploadStoreImage, removeStoreImage } from '../../lib/images';
 import Loader from '../../components/Loader';
 import ThemeToggle from '../../components/ThemeToggle';
 import s from '../rider/rider.module.css';
+
+const PICTURES = 'image/jpeg,image/png,image/webp';
 
 const TABS = [
   ['home', 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', 'Home'],
@@ -65,6 +68,8 @@ export default function Dashboard() {
   const [editingId, setEditingId] = useState(null);
   const [editForm, setEditForm] = useState({ name: '', description: '', price: '' });
   const seenNew = useRef(null);
+  const [newFile, setNewFile] = useState(null);
+  const [busy, setBusy] = useState(false);
 
   async function loadOrders(restaurantId) {
     const { data, error } = await supabase
@@ -95,7 +100,7 @@ export default function Dashboard() {
   async function loadMenu(restaurantId) {
     const { data, error } = await supabase
       .from('menu_items')
-      .select('id, name, description, price_ngwee, is_available')
+      .select('id, name, description, price_ngwee, is_available, image_url')
       .eq('restaurant_id', restaurantId)
       .order('name');
     if (error) setMessage(error.message);
@@ -187,6 +192,25 @@ export default function Dashboard() {
     setRestaurant({ ...restaurant, is_open: next });
   }
 
+  async function setPicture(item, file) {
+    if (!file) return;
+    setMessage('');
+    setBusy(true);
+    try {
+      const url = await uploadStoreImage(restaurant.id, file);
+      const { data, error } = await supabase.from('menu_items').update({ image_url: url }).eq('id', item.id).select('id');
+      if (error || !data?.length) {
+        await removeStoreImage(url);
+        throw new Error(error?.message || 'Could not save the picture.');
+      }
+      await removeStoreImage(item.image_url);
+      await loadMenu(restaurant.id);
+    } catch (err) {
+      setMessage(err.message);
+    }
+    setBusy(false);
+  }
+
   async function toggleItem(item) {
     const { error } = await supabase.from('menu_items').update({ is_available: !item.is_available }).eq('id', item.id);
     if (error) setMessage(error.message);
@@ -228,6 +252,7 @@ export default function Dashboard() {
     const { data, error } = await supabase.from('menu_items').delete().eq('id', item.id).select('id');
     if (error) setMessage(error.message);
     else if (!data || data.length === 0) setMessage('Could not delete the item.');
+    else await removeStoreImage(item.image_url);
     loadMenu(restaurant.id);
   }
 
@@ -235,17 +260,20 @@ export default function Dashboard() {
     e.preventDefault();
     const price = Math.round(parseFloat(newPrice) * 100);
     if (!newName.trim() || !(price >= 0)) return setMessage('Enter a name and a valid price.');
-    const { error } = await supabase.from('menu_items').insert({
+    const { data: added, error } = await supabase.from('menu_items').insert({
       restaurant_id: restaurant.id,
       name: newName.trim(),
       description: newDesc.trim() || null,
       price_ngwee: price,
-    });
+    }).select('id').single();
     if (error) return setMessage(error.message);
+    const form = e.target;
+    await setPicture(added, newFile);
+    setNewFile(null);
+    form.reset();
     setNewName('');
     setNewDesc('');
     setNewPrice('');
-    setMessage('');
     loadMenu(restaurant.id);
   }
 
@@ -367,6 +395,10 @@ export default function Dashboard() {
             <div key={i.id} className={s.card}>
               <div className={s.row}><strong>{i.name}</strong><span className={s.price}>{money(i.price_ngwee)}</span></div>
               <small>{i.description}</small>
+              {i.image_url && <img src={i.image_url} alt={i.name} className="thumb" loading="lazy" />}
+              <label>{i.image_url ? 'Change picture' : 'Add picture'}
+                <input type="file" accept={PICTURES} disabled={busy} onChange={(e) => { setPicture(i, e.target.files?.[0]); e.target.value = ''; }} />
+              </label>
               <div className={s.chips}>
                 <button onClick={() => startEdit(i)}>Edit</button>
                 <button className={i.is_available ? '' : s.on} onClick={() => toggleItem(i)}>{i.is_available ? 'Mark sold out' : 'Sold out: restore'}</button>
@@ -379,7 +411,8 @@ export default function Dashboard() {
             <input placeholder="Name" value={newName} onChange={(e) => setNewName(e.target.value)} />
             <input placeholder="Description (optional)" value={newDesc} onChange={(e) => setNewDesc(e.target.value)} />
             <input placeholder="Price in kwacha, e.g. 45" value={newPrice} onChange={(e) => setNewPrice(e.target.value)} inputMode="decimal" />
-            <button type="submit" className={s.primary}>Add item</button>
+            <label>Picture (optional)<input type="file" accept={PICTURES} onChange={(e) => setNewFile(e.target.files?.[0] || null)} /></label>
+            <button type="submit" className={s.primary} disabled={busy}>{busy ? 'Uploading…' : 'Add item'}</button>
           </form>
         </>
       )}
