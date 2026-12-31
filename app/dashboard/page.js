@@ -3,6 +3,17 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabase, money } from '../../lib/supabase';
+import Loader from '../../components/Loader';
+import ThemeToggle from '../../components/ThemeToggle';
+import s from '../rider/rider.module.css';
+
+const TABS = [
+  ['home', 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', 'Home'],
+  ['orders', 'M6 4h12v17H6zM9 9h6M9 13h6M9 17h4', 'Orders'],
+  ['menu', 'M7 3v18M4 3v5a3 3 0 006 0V3M17 21V3c-3 2-4 6-3 10h3', 'Menu'],
+  ['analytics', 'M5 20v-7M12 20V4M19 20v-11', 'Analytics'],
+  ['store', 'M4 10v10h16V10M3 10l2-6h14l2 6zM10 20v-5h4v5', 'Store'],
+];
 
 // What a restaurant is allowed to do at each stage (the database enforces this too).
 const ACTIONS = {
@@ -45,7 +56,7 @@ export default function Dashboard() {
   const [items, setItems] = useState([]);
   const [earnings, setEarnings] = useState([]);
   const [fees, setFees] = useState([]);
-  const [tab, setTab] = useState('orders');
+  const [tab, setTab] = useState('home');
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
   const [newName, setNewName] = useState('');
@@ -64,7 +75,7 @@ export default function Dashboard() {
       .eq('restaurant_id', restaurantId)
       .neq('status', 'awaiting_payment')
       .order('created_at', { ascending: false })
-      .limit(50);
+      .limit(500);
     if (error) return setMessage(error.message);
 
     // Beep when a new order arrives (browsers only allow sound after you've clicked the page once).
@@ -243,7 +254,7 @@ export default function Dashboard() {
     router.push('/login');
   }
 
-  if (loading) return <main style={{ padding: 16 }}>Loading...</main>;
+  if (loading) return <Loader />;
 
   if (!restaurant) {
     return (
@@ -256,137 +267,159 @@ export default function Dashboard() {
 
   const active = orders.filter((o) => ACTIVE.includes(o.status));
   const past = orders.filter((o) => !ACTIVE.includes(o.status));
+  const done = orders.filter((o) => o.status === 'delivered');
+  const now = new Date();
+  const isToday = (o) => new Date(o.created_at).toDateString() === now.toDateString();
+  const isMonth = (o) => new Date(o.created_at).toISOString().slice(0, 7) === now.toISOString().slice(0, 7);
+  const sum = (list, key) => list.reduce((n, o) => n + (o[key] || 0), 0);
+  const gross = sum(done, 'subtotal_ngwee');
+  const commission = sum(done, 'commission_ngwee');
+  const sold = {};
+  done.forEach((o) => (o.order_items || []).forEach((l) => (sold[l.name_snapshot] = (sold[l.name_snapshot] || 0) + l.quantity)));
+  const best = Object.entries(sold).sort((x, y) => y[1] - x[1]).slice(0, 5);
+  const days = earnings.slice(0, 7).reverse();
+  const max = Math.max(1, ...days.map((d) => d.earnings_ngwee));
+  const greeting = now.getHours() < 12 ? 'Good morning!' : now.getHours() < 17 ? 'Good afternoon!' : 'Good evening!';
+  const stats = (list) => (
+    <div className={s.stats}>
+      {list.map(([value, label]) => <div key={label}><b>{value}</b><small>{label}</small></div>)}
+    </div>
+  );
+  const line = (left, right) => (
+    <div className={`${s.card} ${s.row}`} key={left}><span>{left}</span><strong>{right}</strong></div>
+  );
 
-  function OrderCard({ o }) {
-    const actions = ACTIONS[o.status] || [];
-    const payLabel =
-      o.payment_method === 'cash'
-        ? 'Cash on delivery'
-        : o.payment_status === 'paid'
-        ? 'Paid by mobile money'
-        : 'Mobile money';
-    return (
-      <div style={{ border: o.status === 'placed' ? '2px solid orange' : '1px solid #ccc', borderRadius: 8, padding: 12, marginBottom: 12 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <strong>
-            #{o.id.slice(0, 6)} - {LABELS[o.status]}
-          </strong>
-          <span>{new Date(o.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-        </div>
-        <ul style={{ margin: '8px 0' }}>
-          {(o.order_items || []).map((li, idx) => (
-            <li key={idx}>
-              {li.quantity} x {li.name_snapshot} ({money(li.unit_price_ngwee)})
-            </li>
-          ))}
-        </ul>
-        <div>Food total: {money(o.subtotal_ngwee)} | You receive: <strong>{money(o.subtotal_ngwee - o.commission_ngwee)}</strong></div>
-        <div>{payLabel}</div>
-        <div><small>{o.delivery_address} | {o.customer_phone}</small></div>
-        {o.notes && <div><small>Note: {o.notes}</small></div>}
-        {actions.length > 0 && (
-          <div style={{ marginTop: 8, display: 'flex', gap: 8 }}>
-            {actions.map(([status, label]) => (
-              <button key={status} onClick={() => setStatus(o.id, status)}>{label}</button>
-            ))}
-          </div>
-        )}
+  const card = (o) => (
+    <div key={o.id} className={s.card}>
+      <div className={s.row}>
+        <strong>#{o.id.slice(0, 6)}</strong>
+        <span className={`pill pill-${o.status}`}>{LABELS[o.status]}</span>
       </div>
-    );
-  }
+      <small>{new Date(o.created_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</small>
+      <div className={s.stop}>
+        {(o.order_items || []).map((l, i) => <div key={i}>{l.quantity} x {l.name_snapshot} ({money(l.unit_price_ngwee)})</div>)}
+      </div>
+      <p>Food {money(o.subtotal_ngwee)}. You receive <span className={s.price}>{money(o.subtotal_ngwee - o.commission_ngwee)}</span></p>
+      <small>{o.payment_method === 'cash' ? 'Cash on delivery' : o.payment_status === 'paid' ? 'Paid by mobile money' : 'Mobile money'}</small>
+      <small>{o.delivery_address} | {o.customer_phone}</small>
+      {o.notes && <small>Note: {o.notes}</small>}
+      {(ACTIONS[o.status] || []).map(([status, label]) => (
+        <button key={status} className={s.primary} onClick={() => setStatus(o.id, status)}>{label}</button>
+      ))}
+    </div>
+  );
+
+  const openSwitch = (
+    <button className={`${s.online} ${restaurant.is_open ? s.on : ''}`} onClick={toggleOpen} aria-pressed={restaurant.is_open}>
+      <span><strong>{restaurant.is_open ? 'Store is open' : 'Store is closed'}</strong><small>Tap to {restaurant.is_open ? 'close' : 'open'}</small></span>
+      <i />
+    </button>
+  );
 
   return (
-    <main style={{ maxWidth: 700, margin: '0 auto', padding: 16 }}>
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <h1 style={{ margin: 0 }}>{restaurant.name}</h1>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button onClick={toggleOpen}>{restaurant.is_open ? 'Open (click to close)' : 'Closed (click to open)'}</button>
-          <button onClick={logout}>Log out</button>
-        </div>
+    <div className={s.app}>
+      <header className={`page-hero ${s.hero}`}>
+        <div className="hero-confetti" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <span key={i} />)}</div>
+        <span className="hero-bubble" style={{ width: 64, height: 64, left: '6%', top: 10 }} />
+        <Link href="/notifications" className={s.bell} aria-label="Notifications">🔔</Link>
+        <h1><span className="hero-icon" aria-hidden="true">🏪 </span>{tab === 'home' ? restaurant.name : TABS.find((x) => x[0] === tab)[2]}</h1>
+        {tab === 'home' && <p>{greeting} Here’s your store today.</p>}
       </header>
-      {!restaurant.is_active && <p><strong>Your restaurant is waiting for approval and is not visible to customers yet.</strong></p>}
 
-      <nav style={{ display: 'flex', gap: 8, margin: '16px 0' }}>
-        <button onClick={() => setTab('orders')} disabled={tab === 'orders'}>Orders</button>
-        <button onClick={() => setTab('menu')} disabled={tab === 'menu'}>Menu</button>
-        <button onClick={() => setTab('earnings')} disabled={tab === 'earnings'}>Earnings</button>
-        <button onClick={() => loadOrders(restaurant.id)}>Refresh</button>
-      </nav>
+      {!restaurant.is_active && <p className={s.card}>Your store is waiting for approval and is not visible to customers yet.</p>}
+      {fees.some((f) => f.status === 'due') && <button className={`${s.card} ${s.error}`} onClick={() => setTab('analytics')}>A monthly listing fee is due. Tap to view.</button>}
+      {message && <p className={s.error} role="alert">{message}</p>}
 
-      {fees.some((f) => f.status === 'due') && (
-        <p><strong>A monthly listing fee is due. See the Earnings tab.</strong></p>
-      )}
-      {message && <p style={{ color: 'crimson' }}>{message}</p>}
-
-      {tab === 'orders' && (
-        <section>
+      {tab === 'home' && (
+        <>
+          {openSwitch}
+          {stats([[orders.filter(isToday).length, 'Orders today'], [money(sum(done.filter(isToday), 'subtotal_ngwee')), 'Sales today'], [orders.filter((o) => o.status === 'placed').length, 'New']])}
           <h2>Active orders ({active.length})</h2>
           {active.length === 0 && <p>No active orders right now.</p>}
-          {active.map((o) => <OrderCard key={o.id} o={o} />)}
-          <h2>Past orders</h2>
+          {active.slice(0, 3).map(card)}
+          <button className={s.primary} onClick={() => setTab('orders')}>See all orders</button>
+          <button className={s.primary} onClick={() => setTab('menu')}>Add a menu item</button>
+        </>
+      )}
+
+      {tab === 'orders' && (
+        <>
+          <h2>Active ({active.length})</h2>
+          {active.length === 0 && <p>No active orders right now.</p>}
+          {active.map(card)}
+          <h2>Completed and cancelled</h2>
           {past.length === 0 && <p>Nothing here yet.</p>}
-          {past.map((o) => <OrderCard key={o.id} o={o} />)}
-        </section>
+          {past.slice(0, 30).map(card)}
+        </>
       )}
 
       {tab === 'menu' && (
-        <section>
-          <h2>Menu</h2>
-          {items.map((i) =>
-            editingId === i.id ? (
-              <form key={i.id} onSubmit={saveEdit} style={{ display: 'grid', gap: 8, borderBottom: '1px solid #ddd', padding: '8px 0' }}>
-                <input value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} placeholder="Name" />
-                <input value={editForm.description} onChange={(e) => setEditForm({ ...editForm, description: e.target.value })} placeholder="Description (optional)" />
-                <input value={editForm.price} onChange={(e) => setEditForm({ ...editForm, price: e.target.value })} placeholder="Price in kwacha" inputMode="decimal" />
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button type="submit">Save</button>
-                  <button type="button" onClick={() => setEditingId(null)}>Cancel</button>
-                </div>
-              </form>
-            ) : (
-              <div key={i.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', borderBottom: '1px solid #ddd', padding: '8px 0', opacity: i.is_available ? 1 : 0.5 }}>
-                <div>
-                  <strong>{i.name}</strong> {money(i.price_ngwee)}
-                  <div><small>{i.description}</small></div>
-                </div>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <button onClick={() => startEdit(i)}>Edit</button>
-                  <button onClick={() => toggleItem(i)}>{i.is_available ? 'Mark sold out' : 'Mark available'}</button>
-                  <button onClick={() => deleteItem(i)}>Delete</button>
-                </div>
+        <>
+          {items.map((i) => editingId === i.id ? (
+            <form key={i.id} onSubmit={saveEdit} className={s.card}>
+              {['name', 'description', 'price'].map((k) => (
+                <input key={k} aria-label={k} placeholder={k} value={editForm[k]} inputMode={k === 'price' ? 'decimal' : 'text'} onChange={(e) => setEditForm({ ...editForm, [k]: e.target.value })} />
+              ))}
+              <button type="submit" className={s.primary}>Save</button>
+              <button type="button" className={s.primary} onClick={() => setEditingId(null)}>Cancel</button>
+            </form>
+          ) : (
+            <div key={i.id} className={s.card}>
+              <div className={s.row}><strong>{i.name}</strong><span className={s.price}>{money(i.price_ngwee)}</span></div>
+              <small>{i.description}</small>
+              <div className={s.chips}>
+                <button onClick={() => startEdit(i)}>Edit</button>
+                <button className={i.is_available ? '' : s.on} onClick={() => toggleItem(i)}>{i.is_available ? 'Mark sold out' : 'Sold out: restore'}</button>
+                <button onClick={() => deleteItem(i)}>Delete</button>
               </div>
-            )
-          )}
-          <h3>Add an item</h3>
-          <form onSubmit={addItem} style={{ display: 'grid', gap: 8 }}>
+            </div>
+          ))}
+          <h2>Add an item</h2>
+          <form onSubmit={addItem} className={s.card}>
             <input placeholder="Name" value={newName} onChange={(e) => setNewName(e.target.value)} />
             <input placeholder="Description (optional)" value={newDesc} onChange={(e) => setNewDesc(e.target.value)} />
             <input placeholder="Price in kwacha, e.g. 45" value={newPrice} onChange={(e) => setNewPrice(e.target.value)} inputMode="decimal" />
-            <button type="submit">Add item</button>
+            <button type="submit" className={s.primary}>Add item</button>
           </form>
-        </section>
+        </>
       )}
 
-      {tab === 'earnings' && (
-        <section>
-          <h2>Monthly listing fee</h2>
-          {fees.length === 0 && <p>No listing fee recorded yet.</p>}
-          {fees.map((f) => (
-            <div key={f.id} style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #ddd', padding: '8px 0' }}>
-              <span>{f.period_start}</span>
-              <strong>{money(f.amount_ngwee)} - {f.status}</strong>
+      {tab === 'analytics' && (
+        <>
+          {stats([[money(sum(done.filter(isMonth), 'subtotal_ngwee')), 'This month'], [done.length, 'Delivered'], [money(done.length ? Math.round(gross / done.length) : 0), 'Average order']])}
+          <h2>Earnings by day</h2>
+          {days.length === 0 ? <p>No delivered orders yet.</p> : (
+            <div className={s.chart}>
+              {days.map((d) => <div key={d.day} title={money(d.earnings_ngwee)}><i style={{ height: `${(d.earnings_ngwee / max) * 100}%` }} /><small>{d.day.slice(8, 10)}</small></div>)}
             </div>
-          ))}
-          <h2>Earnings (delivered orders)</h2>
-          {earnings.length === 0 && <p>No delivered orders yet.</p>}
-          {earnings.map((e) => (
-            <div key={e.day} style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #ddd', padding: '8px 0' }}>
-              <span>{e.day} ({e.orders} orders)</span>
-              <strong>{money(e.earnings_ngwee)}</strong>
-            </div>
-          ))}
-        </section>
+          )}
+          <h2>Money breakdown</h2>
+          {line('Food sales', money(gross))}
+          {line('VivaGo commission', money(commission))}
+          {line('Your earnings', money(gross - commission))}
+          <h2>Best sellers</h2>
+          {best.length === 0 ? <p>Nothing sold yet.</p> : best.map(([name, n]) => line(name, `${n} sold`))}
+          <h2>Listing fees</h2>
+          {fees.length === 0 ? <p>No listing fee recorded yet.</p> : fees.map((f) => line(f.period_start, `${money(f.amount_ngwee)} (${f.status})`))}
+        </>
       )}
-    </main>
+
+      {tab === 'store' && (
+        <>
+          {openSwitch}
+          <div className={s.card}><ThemeToggle /></div>
+          <Link className={s.card} href="/help">Help and support</Link>
+          <button className={`${s.card} ${s.error}`} onClick={logout}>Log out</button>
+        </>
+      )}
+
+      <nav className={s.nav}>
+        {TABS.map(([key, icon, label]) => (
+          <button key={key} className={tab === key ? s.on : ''} onClick={() => setTab(key)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>{label}
+          </button>
+        ))}
+      </nav>
+    </div>
   );
 }
