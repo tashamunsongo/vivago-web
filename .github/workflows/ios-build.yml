@@ -19,7 +19,6 @@ jobs:
 
       - name: Install packages
         run: |
-          npm ci
           npm install @capacitor/core@8 @capacitor/ios@8
           npm install -D @capacitor/cli@8
 
