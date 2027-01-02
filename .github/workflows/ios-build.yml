@@ -1,0 +1,50 @@
+name: Build iPhone test app
+
+on:
+  workflow_dispatch:
+    inputs:
+      site_url:
+        description: "Your live website, starting with https://"
+        required: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install packages
+        run: |
+          npm ci
+          npm install @capacitor/core@8 @capacitor/ios@8
+          npm install -D @capacitor/cli@8
+
+      - name: Create the iPhone project
+        env:
+          SITE_URL: ${{ inputs.site_url }}
+        run: |
+          mkdir -p native-shell
+          echo "<h1>VivaGo</h1>" > native-shell/index.html
+          node -e 'require("fs").writeFileSync("capacitor.config.json", JSON.stringify({appId:"com.vivago.app",appName:"VivaGo",webDir:"native-shell",server:{url:process.env.SITE_URL}}))'
+          npx cap add ios
+
+      - name: Build without signing
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App \
+            -configuration Release -sdk iphoneos \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+
+      - name: Package the IPA
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -r VivaGo.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VivaGo-ipa
+          path: VivaGo.ipa
